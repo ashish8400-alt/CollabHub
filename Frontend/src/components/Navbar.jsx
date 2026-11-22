@@ -2,28 +2,33 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Search, ChevronDown, LogOut } from "lucide-react";
 import { useState } from "react";
 import useAuth from "../context/useAuth";
+import LogoutModal from "./LogoutModal";
 
 const titles = {
+
   "/dashboard": ["Dashboard", "Your workspace overview"], "/projects": ["Projects", "Organize and track work"],
   "/tasks": ["My Tasks", "Your current assignments"], "/team": ["Team Members", "People in your workspace"],
   "/messages": ["Messages", "Team conversations"], "/calendar": ["Calendar", "Schedule and deadlines"],
   "/notifications": ["Notifications", "Updates and activity"], "/settings": ["Settings", "Account preferences"],
   "/profile": ["Profile", "Personal information"], "/help": ["Help & Support", "Guides and resources"],
   "/admin": ["Administration", "Workspace management"],
+  
 };
+
 
 function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [title, subtitle] = titles[location.pathname] || titles["/dashboard"];
 
-  function handleLogout() {
-    if (!window.confirm("Are you sure you want to log out?")) return;
+  async function handleLogout() {
     logout();
     navigate("/", { replace: true });
   }
+
 
   return (
     <header className="topbar-shell sticky top-0 z-30 flex h-20 items-center justify-between px-5 text-white md:px-8">
@@ -47,9 +52,10 @@ function Navbar() {
             <div className="hidden text-left xl:block"><p className="max-w-28 truncate text-sm font-semibold">{user?.name || "User"}</p><p className="text-[11px] text-gray-500">{user?.role || "Member"}</p></div>
             <ChevronDown className="hidden h-4 w-4 text-gray-500 xl:block" />
           </button>
-          {menuOpen && <div className="absolute right-0 mt-2 w-48 rounded-xl border border-gray-700 bg-[#151D30] p-2 shadow-2xl"><Link to="/profile" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-white/[0.05]">View profile</Link><Link to="/settings" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-white/[0.05]">Settings</Link><button type="button" onClick={handleLogout} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-400 hover:bg-red-500/10"><LogOut className="h-4 w-4" /> Log out</button></div>}
+          {menuOpen && <div className="absolute right-0 mt-2 w-48 rounded-xl border border-gray-700 bg-[#151D30] p-2 shadow-2xl"><Link to="/profile" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-white/[0.05]">View profile</Link><Link to="/settings" onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-2 text-sm text-gray-300 hover:bg-white/[0.05]">Settings</Link><button type="button" onClick={() => { setMenuOpen(false); setLogoutModalOpen(true); }} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-red-400 hover:bg-red-500/10"><LogOut className="h-4 w-4" /> Log out</button></div>}
         </div>
       </div>
+      <LogoutModal open={logoutModalOpen} onCancel={() => setLogoutModalOpen(false)} onConfirm={handleLogout} />
     </header>
   );
 }

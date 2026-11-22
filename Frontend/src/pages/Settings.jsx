@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import ChangePasswordForm from "../components/ChangePasswordForm";
 import { getMyProfile, updateMyProfile, changePassword } from "../services/profileService";
 import useAuth from "../context/useAuth";
+import LogoutModal from "../components/LogoutModal";
 
 function Settings() {
   const [fullName, setFullName] = useState("");
@@ -14,8 +15,18 @@ function Settings() {
 
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [error, setError] = useState("");
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const { updateUser, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!location.hash) return;
+    const timer = window.setTimeout(() => {
+      document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [location.hash]);
 
   useEffect(() => {
     getMyProfile()
@@ -38,8 +49,7 @@ function Settings() {
     }
   }
 
-  function handleLogout() {
-    if (!window.confirm("Are you sure you want to log out?")) return;
+  async function handleLogout() {
     logout();
     navigate("/", { replace: true });
   }
@@ -207,13 +217,33 @@ function Settings() {
             </div>
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => setLogoutModalOpen(true)}
               className="rounded-lg border border-red-500/50 px-5 py-3 font-medium text-red-400 hover:bg-red-500/10"
             >
               Logout
             </button>
           </div>
         </div>
+
+        <LogoutModal open={logoutModalOpen} onCancel={() => setLogoutModalOpen(false)} onConfirm={handleLogout} />
+
+        <section id="privacy" className="scroll-mt-24 rounded-xl border border-gray-700 bg-gray-800 p-6">
+          <h2 className="text-xl font-semibold">Privacy Policy</h2>
+          <p className="mt-3 text-sm leading-6 text-gray-400">
+            CollabHub uses your account and workspace information only to provide project, task,
+            messaging, and profile functionality. Authentication credentials are handled through
+            the existing secure application flow and are not displayed in this interface.
+          </p>
+        </section>
+
+        <section id="terms" className="scroll-mt-24 rounded-xl border border-gray-700 bg-gray-800 p-6">
+          <h2 className="text-xl font-semibold">Terms of Service</h2>
+          <p className="mt-3 text-sm leading-6 text-gray-400">
+            By using CollabHub, you agree to use the workspace responsibly, protect account
+            credentials, respect other members, and keep shared project information appropriate
+            for your organization.
+          </p>
+        </section>
 
       </div>
     </div>

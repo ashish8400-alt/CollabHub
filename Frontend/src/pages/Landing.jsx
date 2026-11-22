@@ -59,7 +59,23 @@ function Landing() {
         <section className="px-5 pb-24 lg:px-8"><div className="mx-auto max-w-7xl rounded-3xl border border-violet-400/15 bg-gradient-to-br from-violet-600/15 via-[#151D30] to-blue-600/10 p-8 sm:p-12"><div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="text-xs font-bold uppercase tracking-[0.18em] text-violet-300">Why CollabHub</p><h2 className="mt-4 text-3xl font-bold">Less busywork. More meaningful progress.</h2><div className="mt-6 grid gap-3 text-sm text-gray-300 sm:grid-cols-2">{["Clean, distraction-free interface","Real project and team insights","Simple setup for every team","Secure account verification"].map((item)=><div key={item} className="flex items-center gap-2"><Check className="h-4 w-4 text-violet-400" />{item}</div>)}</div></div><Link to="/register" className="flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-violet-600 px-6 text-sm font-bold hover:bg-violet-500">Start for free <ArrowRight className="h-4 w-4" /></Link></div></div></section>
       </main>
 
-      <footer id="contact" className="border-t border-white/[0.07]"><div className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-10 sm:flex-row sm:items-center sm:justify-between lg:px-8"><Link to="/" className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600 text-sm font-black">CH</div><span className="font-bold">CollabHub</span></Link><div className="flex flex-wrap gap-6 text-sm text-gray-500"><a href="#about" className="hover:text-white">About</a><a href="#features" className="hover:text-white">Features</a><a href="#contact" className="hover:text-white">Contact</a></div><p className="text-sm text-gray-600">© 2026 CollabHub</p></div></footer>
+      <footer id="contact" className="border-t border-white/[0.07] bg-[#080D19]">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr] lg:px-8">
+          <div>
+            <Link to="/" className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-sm font-black">CH</div><span className="text-lg font-bold">CollabHub</span></Link>
+            <p className="mt-4 max-w-sm text-sm leading-6 text-gray-500">A focused workspace for projects, tasks, and modern team collaboration.</p>
+          </div>
+          <div>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-gray-300">Quick navigation</p>
+            <div className="flex flex-col gap-3 text-sm text-gray-500"><a href="#about" className="hover:text-white">About</a><a href="#features" className="hover:text-white">Features</a><Link to="/login" className="hover:text-white">Login</Link><Link to="/register" className="hover:text-white">Get Started</Link></div>
+          </div>
+          <div>
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-gray-300">Resources</p>
+            <div className="flex flex-col gap-3 text-sm text-gray-500"><Link to="/help" className="hover:text-white">Help &amp; Support</Link><Link to="/settings#privacy" className="hover:text-white">Privacy Policy</Link><Link to="/settings#terms" className="hover:text-white">Terms of Service</Link></div>
+          </div>
+        </div>
+        <div className="border-t border-white/[0.07] px-5 py-5 lg:px-8"><div className="mx-auto flex max-w-7xl flex-col gap-2 text-xs text-gray-600 sm:flex-row sm:items-center sm:justify-between"><p>© 2026 CollabHub. All rights reserved.</p><p>One workspace. Infinite possibilities.</p></div></div>
+      </footer>
     </div>
   );
 }

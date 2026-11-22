@@ -5,6 +5,7 @@ import {
   CalendarDays, Bell, Settings, CircleHelp, LogOut, Menu, X, ChevronLeft
 } from "lucide-react";
 import useAuth from "../context/useAuth";
+import LogoutModal from "./LogoutModal";
 
 const primaryItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -21,9 +22,9 @@ function Sidebar() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
-  function handleLogout() {
-    if (!window.confirm("Are you sure you want to log out?")) return;
+  async function handleLogout() {
     logout();
     navigate("/", { replace: true });
   }
@@ -69,7 +70,7 @@ function Sidebar() {
             {user?.profileImage ? <img src={user.profileImage} alt="" className="h-9 w-9 rounded-full object-cover" /> : <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-600/20 text-sm font-bold text-violet-300">{(user?.name || "U").charAt(0).toUpperCase()}</div>}
             {!collapsed && <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{user?.name || "User"}</p><p className="truncate text-xs text-gray-500">{user?.role || "Member"}</p></div>}
           </NavLink>
-          <button type="button" onClick={handleLogout} title="Log out" className="mt-2 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-gray-400 hover:bg-red-500/10 hover:text-red-400">
+          <button type="button" onClick={() => setLogoutModalOpen(true)} title="Log out" className="mt-2 flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm text-gray-400 hover:bg-red-500/10 hover:text-red-400">
             <LogOut className="h-[18px] w-[18px]" /> {!collapsed && "Log out"}
           </button>
         </div>
@@ -77,6 +78,7 @@ function Sidebar() {
           <ChevronLeft className={`h-4 w-4 transition ${collapsed ? "rotate-180" : ""}`} />
         </button>
       </aside>
+      <LogoutModal open={logoutModalOpen} onCancel={() => setLogoutModalOpen(false)} onConfirm={handleLogout} />
     </>
   );
 }

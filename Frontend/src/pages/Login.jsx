@@ -18,7 +18,10 @@ function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const destination = location.state?.from?.pathname || "/dashboard";
+  const from = location.state?.from;
+  const destination = from
+    ? `${from.pathname || "/dashboard"}${from.search || ""}${from.hash || ""}`
+    : "/dashboard";
 
   // If already authenticated, redirect to destination
   if (isAuthenticated) {

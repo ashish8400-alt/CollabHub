@@ -18,19 +18,13 @@ function Footer() {
             Help & Support
           </Link>
 
-          <a
-            href="#privacy"
-            className="transition hover:text-violet-400"
-          >
+          <Link to="/settings#privacy" className="transition hover:text-violet-400">
             Privacy Policy
-          </a>
+          </Link>
 
-          <a
-            href="#terms"
-            className="transition hover:text-violet-400"
-          >
+          <Link to="/settings#terms" className="transition hover:text-violet-400">
             Terms of Service
-          </a>
+          </Link>
         </div>
 
       </div>
