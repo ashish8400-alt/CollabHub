@@ -1,32 +1,26 @@
+
 import morgan from "morgan";
 import "dotenv/config";
 
-
 import express from "express";
-
 import { createServer } from "http";
 import { Server } from "socket.io";
-
-import "dotenv/config";
 import jwt from "jsonwebtoken";
-
 import cors from "cors";
+
 import connectDB from "./config/db.js";
 
-
-//middleware
+// Middleware
 import authMiddleware from "./middleware/auth.middleware.js";
 import adminMiddleware from "./middleware/admin.middleware.js";
 import errorHandler from "./middleware/error.middleware.js";
 
-
-//models
+// Models
 import Message from "./models/Message.js";
 import Notification from "./models/Notification.js";
 import Project from "./models/Project.js";
 
-
-//routes
+// Routes
 import authRoutes from "./routes/auth.routes.js";
 import projectRoutes from "./routes/project.routes.js";
 import memberRoutes from "./routes/member.routes.js";
@@ -38,63 +32,100 @@ import profileRoutes from "./routes/profile.routes.js";
 import dashboardRoutes from "./routes/dashboard.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 
-
 import startDeadlineJob from "./jobs/deadline.job.js";
 
-
+// Database Connection
 connectDB();
 
-// startDeadlineJob();
-
-
 const app = express();
-
 const server = createServer(app);
 
-// ===============================
+// =====================================
+// CORS CONFIGURATION
+// =====================================
+
+const allowedOrigins = [
+    "http://localhost:5173",
+
+    // Replace with your actual deployed frontend URL
+    "https://YOUR-FRONTEND.onrender.com"
+];
+
+app.use(cors({
+    origin: (origin, callback) => {
+
+        // Allow requests without origin (Postman, server-to-server)
+        if (!origin) {
+            return callback(null, true);
+        }
+
+        if (allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(new Error("Not allowed by CORS"));
+    },
+
+    credentials: true
+}));
+
+// =====================================
 // CORE MIDDLEWARE
-// ===============================
+// =====================================
+
 app.use(morgan("dev"));
-app.use(cors(
-    {
-        origin: "*",
-        credentials: true,
-    }
-));
 app.use(express.json());
 
-app.get( "/api/admin/test", authMiddleware, adminMiddleware, (req, res) => {
-        res.status(200).json({ message: "Welcome Admin!", user: req.user });
+// =====================================
+// ADMIN TEST ROUTE
+// =====================================
+
+app.get(
+    "/api/admin/test",
+    authMiddleware,
+    adminMiddleware,
+    (req, res) => {
+
+        res.status(200).json({
+            message: "Welcome Admin!",
+            user: req.user
+        });
+
     }
 );
 
+// =====================================
+// SOCKET.IO CONFIGURATION
+// =====================================
 
 const io = new Server(server, {
+
     cors: {
-        origin: "*"
+        origin: allowedOrigins,
+        methods: ["GET", "POST"],
+        credentials: true
     }
+
 });
 
 app.set("io", io);
 
+// =====================================
+// DEADLINE JOB
+// =====================================
 
-// Deadline job
 startDeadlineJob(io);
 
-// ===============================
+// =====================================
 // SOCKET JWT AUTHENTICATION
-// ===============================
+// =====================================
 
 io.use((socket, next) => {
 
     const token = socket.handshake.auth.token;
 
     if (!token) {
-
-        return next(
-            new Error("Authentication error")
-        );
-
+        return next(new Error("Authentication error"));
     }
 
     try {
@@ -110,73 +141,75 @@ io.use((socket, next) => {
 
     } catch (error) {
 
-        next(
-            new Error("Invalid token")
-        );
+        next(new Error("Invalid token"));
 
     }
 
 });
 
-
-// ===============================
+// =====================================
 // SOCKET CONNECTION
-// ===============================
+// =====================================
 
 io.on("connection", (socket) => {
 
-    console.log(
-        "User connected:",
-        socket.id
-    );
+    console.log("User connected:", socket.id);
 
-    // JWT se user ki ID
+    // JWT se user ID
     const userId = socket.user.id;
 
-    // User automatically apne room me join
+    // Automatically join user room
     socket.join(userId);
 
-    console.log(
-        "User joined room:",
-        userId
-    );
+    console.log("User joined room:", userId);
 
-
-    // ===============================
+    // =================================
     // REAL-TIME MESSAGE
-    // ===============================
+    // =================================
 
     socket.on("message", async (data) => {
 
         try {
 
-            console.log(
-                "Message received:",
-                data
-            );
+            console.log("Message received:", data);
 
-            // Receiver check
-            if (!data.receiverId || !data.message) {
+            // Validate receiver and message
+            if (
+                !data.receiverId ||
+                typeof data.message !== "string" ||
+                !data.message.trim()
+            ) {
+                socket.emit(
+                    "messageError",
+                    "Invalid message data"
+                );
+
                 return;
             }
 
             // Check common project
             const project = await Project.findOne({
+
                 $or: [
+
                     {
                         owner: userId,
                         members: data.receiverId
                     },
+
                     {
                         owner: data.receiverId,
                         members: userId
                     },
+
                     {
                         members: {
                             $all: [userId, data.receiverId]
                         }
                     }
+
                 ]
+
             });
 
             // No common project
@@ -190,81 +223,81 @@ io.on("connection", (socket) => {
                 return;
             }
 
-
-            // 1. Message MongoDB me save
+            // Save message in MongoDB
             const newMessage = await Message.create({
 
                 sender: userId,
 
                 receiver: data.receiverId,
 
-                message: data.message
+                message: data.message.trim()
 
             });
 
+            // Save notification in MongoDB
+            const newNotification = await Notification.create({
 
-            // 2. Notification MongoDB me save
-            const newNotification =
-                await Notification.create({
+                recipient: data.receiverId,
 
-                    recipient: data.receiverId,
+                sender: userId,
 
-                    sender: userId,
+                type: "MESSAGE",
 
-                    type: "MESSAGE",
+                message: "You received a new message"
 
-                    message: "You received a new message"
+            });
 
-                });
-
-
-            // 3. Receiver ko real-time message
+            // Send real-time message
             io.to(data.receiverId).emit(
                 "message",
                 newMessage
             );
 
-
-            // 4. Receiver ko real-time notification
+            // Send real-time notification
             io.to(data.receiverId).emit(
                 "notification",
                 newNotification
             );
 
-
         } catch (error) {
 
-            console.log(
-                "Message error:",
-                error.message
-            );
+            console.log("Message error:", error.message);
 
             socket.emit(
                 "messageError",
                 "Message could not be sent"
             );
+
         }
+
     });
+
+    // Disconnect
+    socket.on("disconnect", () => {
+
+        console.log("User disconnected:", socket.id);
+
+    });
+
 });
 
+// =====================================
+// API ROUTES
+// =====================================
 
-// ===============================
-// ROUTES
-// ===============================
+app.use("/api/auth", authRoutes);
 
-app.use("/api/auth", authRoutes );
+app.use("/api/projects", projectRoutes);
 
-app.use("/api/projects", projectRoutes );
+app.use("/api/members", memberRoutes);
 
-app.use( "/api/members", memberRoutes );
+app.use("/api/tasks", taskRoutes);
 
-app.use("/api/tasks", taskRoutes );
+app.use("/api/messages", messageRoutes);
 
-app.use("/api/messages", messageRoutes );
+app.use("/api/notifications", notificationRoutes);
 
-app.use("/api/notifications", notificationRoutes );
-
-app.use("/api/comments", commentRoutes );
+app.use("/api/comments", commentRoutes);
 
 app.use("/api/profile", profileRoutes);
 
@@ -272,31 +305,30 @@ app.use("/api/dashboard", dashboardRoutes);
 
 app.use("/api/admin", adminRoutes);
 
-// ===============================
+// =====================================
 // ROOT ROUTE
-// ===============================
+// =====================================
 
 app.get("/", (req, res) => {
+
     res.send("CollabHub API is running");
+
 });
 
-// ===============================
-// ERROR HANDLING MIDDLEWARE
-// ===============================
+// =====================================
+// ERROR HANDLING
+// =====================================
+
 app.use(errorHandler);
 
-
-// ===============================
+// =====================================
 // SERVER
-// ===============================
+// =====================================
 
-const PORT =  process.env.PORT || 5000;
-
+const PORT = process.env.PORT || 5000;
 
 server.listen(PORT, () => {
 
-    console.log(
-        `Server is running on port ${PORT}`
-    );
+    console.log(`Server is running on port ${PORT}`);
 
 });
