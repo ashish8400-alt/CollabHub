@@ -46,10 +46,9 @@ const server = createServer(app);
 
 const allowedOrigins = [
     "http://localhost:5173",
-
-    // Replace with your actual deployed frontend URL
-    "https://YOUR-FRONTEND.onrender.com"
+    "https://collab-hub-ten-beta.vercel.app"
 ];
+
 
 app.use(cors({
     origin: (origin, callback) => {
